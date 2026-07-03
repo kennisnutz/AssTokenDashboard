@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>$ASS Australian Safe Shepherd — Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#06060f;--surface:rgba(255,255,255,0.04);--surface-hover:rgba(255,255,255,0.07);--border:rgba(255,255,255,0.06);--text:#f1f1f7;--text-dim:rgba(255,255,255,0.45);--text-muted:rgba(255,255,255,0.25);--gold:#f59e0b;--gold-dark:#d97706;--gold-glow:rgba(245,158,11,0.15);--cyan:#06b6d4;--green:#10b981;--red:#ef4444;--radius:16px;--radius-sm:10px}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;line-height:1.5}
+body::before{content:'';position:fixed;top:-40%;left:-20%;width:80%;height:80%;background:radial-gradient(ellipse at center, rgba(245,158,11,0.04) 0%, transparent 70%);pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;bottom:-30%;right:-20%;width:70%;height:70%;background:radial-gradient(ellipse at center, rgba(6,182,212,0.03) 0%, transparent 70%);pointer-events:none;z-index:0}
+.layout{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:24px 20px 60px}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;padding:16px 0 32px;flex-wrap:wrap;gap:16px}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#d97706);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#000;box-shadow:0 0 30px rgba(245,158,11,0.2)}
+.header h1{font-size:22px;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(135deg,#fff 40%,rgba(255,255,255,0.6));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header h1 span{color:var(--gold);-webkit-text-fill-color:var(--gold)}
+.header-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);font-size:12px;font-weight:600;color:var(--green)}
+.header-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.header-links{display:flex;gap:8px}
+.header-links a{padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;color:var(--text-dim);text-decoration:none;transition:.2s;border:1px solid var(--border)}
+.header-links a:hover{background:var(--surface-hover);color:var(--text);border-color:rgba(255,255,255,0.1)}
+
+/* Stats Grid */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;backdrop-filter:blur(12px);transition:.3s;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;transition:.3s}
+.stat-card:hover::before{opacity:1}
+.stat-card:hover{background:var(--surface-hover);transform:translateY(-2px);border-color:rgba(255,255,255,0.1)}
+.stat-card .label{font-size:12px;font-weight:500;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px}
+.stat-card .value{font-size:28px;font-weight:800;letter-spacing:-0.5px;line-height:1.1}
+.stat-card .sub{font-size:13px;color:var(--text-muted);margin-top:6px}
+.stat-card .icon{position:absolute;top:16px;right:18px;font-size:22px;opacity:0.12}
+
+/* Two-column */
+.cols-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;backdrop-filter:blur(12px)}
+.card-title{font-size:13px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+
+/* Full width card */
+.card-full{grid-column:1/-1}
+
+/* Supply Distribution */
+.supply-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.supply-legend-item{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-dim)}
+.supply-legend-item .swatch{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.supply-legend-item strong{color:var(--text);font-weight:600}
+
+/* Pool Health */
+.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.health-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:rgba(255,255,255,0.02);border-radius:var(--radius-sm);border:1px solid var(--border)}
+.health-item .h-label{font-size:13px;color:var(--text-dim)}
+.health-item .h-value{font-size:14px;font-weight:600}
+.health-item .h-value .check{color:var(--green)}
+.health-item .h-value .cross{color:var(--red)}
+
+/* Concentration chart */
+.chart-container{position:relative;height:200px}
+.chart-container-sm{position:relative;height:180px}
+.chart-container-md{position:relative;height:240px}
+
+/* Concentration bars */
+.conc-bars{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.conc-bar-row{display:flex;align-items:center;gap:12px}
+.conc-bar-label{font-size:13px;color:var(--text-dim);width:70px;flex-shrink:0}
+.conc-bar-track{flex:1;height:28px;background:rgba(255,255,255,0.04);border-radius:6px;overflow:hidden;position:relative}
+.conc-bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--gold),var(--gold-dark));transition:width 1s ease;display:flex;align-items:center;padding-left:10px}
+.conc-bar-fill span{font-size:11px;font-weight:700;color:#000;mix-blend-mode:overlay}
+.conc-bar-pct{font-size:13px;font-weight:700;color:var(--text);width:60px;text-align:right;flex-shrink:0}
+
+/* Extraction Simulator */
+.extraction-display{display:flex;align-items:center;gap:32px;flex-wrap:wrap}
+.extraction-main{flex:1;min-width:240px}
+.extraction-main .big-number{font-size:42px;font-weight:900;letter-spacing:-1px;background:linear-gradient(135deg,var(--gold),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.extraction-main .big-label{font-size:14px;color:var(--text-dim);margin-top:4px}
+.extraction-main .usd-value{font-size:20px;font-weight:700;color:var(--text);margin-top:2px;-webkit-text-fill-color:var(--text)}
+.extraction-details{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:200px}
+.extraction-detail{padding:10px 14px;background:rgba(255,255,255,0.02);border-radius:var(--radius-sm);border:1px solid var(--border)}
+.extraction-detail .ed-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px}
+.extraction-detail .ed-value{font-size:15px;font-weight:700;color:var(--text);margin-top:2px}
+.slider-group{margin-top:20px}
+.slider-group label{display:flex;justify-content:space-between;font-size:14px;font-weight:500;color:var(--text-dim);margin-bottom:8px}
+.slider-group label span{color:var(--gold);font-weight:700}
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,0.08);outline:none;transition:.2s}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-dark));cursor:pointer;box-shadow:0 0 20px rgba(245,158,11,0.3)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--gold);cursor:pointer;border:none}
+
+/* Top Holders Table */
+.holders-table-wrap{overflow-x:auto;margin-top:4px}
+.holders-table{width:100%;border-collapse:collapse;font-size:13px}
+.holders-table th{text-align:left;padding:10px 12px;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;border-bottom:1px solid var(--border)}
+.holders-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.03);white-space:nowrap}
+.holders-table tr:hover td{background:rgba(255,255,255,0.02)}
+.holders-table .rank{color:var(--text-muted);font-weight:500;width:32px}
+.holders-table .addr{font-family:'SF Mono','Fira Code','Courier New',monospace;font-size:12px;color:var(--text-dim)}
+.holders-table .pct-bar{display:inline-block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--gold-dark));margin-right:8px;vertical-align:middle;min-width:2px}
+.holders-table .pct{font-weight:600}
+.holders-table .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.3px}
+.tag-cex{background:rgba(6,182,212,0.12);color:var(--cyan);border:1px solid rgba(6,182,212,0.15)}
+.tag-lp{background:rgba(245,158,11,0.12);color:var(--gold);border:1px solid rgba(245,158,11,0.15)}
+.tag-burn{background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.12)}
+.tag-human{background:rgba(16,185,129,0.08);color:var(--green);border:1px solid rgba(16,185,129,0.1)}
+.holders-table .bar-cell{display:flex;align-items:center;gap:8px}
+
+/* CEX section */
+.cex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:8px}
+.cex-card{padding:14px;background:rgba(255,255,255,0.02);border-radius:var(--radius-sm);border:1px solid var(--border);text-align:center}
+.cex-card .cex-name{font-size:13px;font-weight:600;color:var(--text)}
+.cex-card .cex-pct{font-size:22px;font-weight:800;color:var(--gold);margin-top:4px}
+.cex-card .cex-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+
+/* Overlap section */
+.overlap-list{display:flex;flex-direction:column;gap:6px}
+.overlap-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(255,255,255,0.02);border-radius:6px;font-size:13px}
+.overlap-item .o-addr{font-family:'SF Mono','Fira Code','Courier New',monospace;font-size:11px;color:var(--text-dim)}
+.overlap-item .o-tokens{display:flex;gap:6px;flex-wrap:wrap}
+.overlap-item .o-token{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600;background:rgba(245,158,11,0.08);color:var(--gold)}
+
+/* BNB Price */
+.price-bar{display:flex;align-items:center;gap:12px;padding:12px 20px;background:rgba(245,158,11,0.04);border:1px solid rgba(245,158,11,0.08);border-radius:var(--radius-sm);margin-bottom:28px;flex-wrap:wrap}
+.price-bar .pb-label{font-size:12px;color:var(--text-dim);font-weight:500}
+.price-bar .pb-value{font-size:18px;font-weight:800}
+.price-bar .pb-update{font-size:11px;color:var(--text-muted);margin-left:auto}
+
+/* Footer */
+.footer{text-align:center;padding:40px 0 10px;color:var(--text-muted);font-size:12px}
+.footer a{color:var(--gold);text-decoration:none}
+.footer a:hover{text-decoration:underline}
+
+/* Preset buttons */
+.preset-btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;transition:.2s}
+.preset-btn:hover{background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.3);color:var(--gold)}
+
+/* Animations */
+.fade-in{opacity:0;transform:translateY(20px);animation:fadeIn 0.6s ease forwards}
+@keyframes fadeIn{to{opacity:1;transform:translateY(0)}}
+.fade-in-d1{animation-delay:0.05s}
+.fade-in-d2{animation-delay:0.1s}
+.fade-in-d3{animation-delay:0.15s}
+.fade-in-d4{animation-delay:0.2s}
+.fade-in-d5{animation-delay:0.25s}
+
+.count-up{display:inline-block}
+
+/* Responsive */
+@media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,1fr)}.cols-2{grid-template-columns:1fr}}
+@media(max-width:500px){.stats-grid{grid-template-columns:1fr}.stat-card .value{font-size:22px}.header-links{display:none}.extraction-main .big-number{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- Header -->
+<header class="header fade-in">
+  <div class="header-left">
+    <div class="logo">$</div>
+    <h1>Australian Safe Shepherd <span>Dashboard</span></h1>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <span class="header-badge"><span class="dot"></span>V1 Pool Live</span>
+    <div class="header-links">
+      <a href="https://assfinance.net" target="_blank">Website</a>
+      <a href="https://t.me/asstokens" target="_blank">Telegram</a>
+      <a href="https://bscscan.com/token/0x7c63f96feafacd84e75a594c00fac3693386fbf0" target="_blank">BscScan</a>
+    </div>
+  </div>
+</header>
+
+<!-- BNB Price Bar -->
+<div class="price-bar fade-in fade-in-d1">
+  <span class="pb-label">BNB Price</span>
+  <span class="pb-value" id="bnbPrice">—</span>
+  <span class="pb-label" style="margin-left:8px">Pool Value</span>
+  <span class="pb-value" id="poolValueUsd">—</span>
+  <span class="pb-update" id="priceUpdate">Fetching live data...</span>
+</div>
+
+<!-- Hero Stats -->
+<div class="stats-grid">
+  <div class="stat-card fade-in fade-in-d1">
+    <div class="icon">🪙</div>
+    <div class="label">BNB in V1 Pool</div>
+    <div class="value"><span class="count-up" data-target="8823.3" data-decimals="1">0</span></div>
+    <div class="sub">PancakeSwap V1 Liquidity</div>
+  </div>
+  <div class="stat-card fade-in fade-in-d2">
+    <div class="icon">💰</div>
+    <div class="label">USD Value</div>
+    <div class="value"><span class="count-up" data-target="4.91" data-decimals="2" data-prefix="$">$0</span><span style="font-size:16px;font-weight:600;color:var(--text-dim)">M</span></div>
+    <div class="sub">At current BNB price</div>
+  </div>
+  <div class="stat-card fade-in fade-in-d3">
+    <div class="icon">📊</div>
+    <div class="label">LP Share of Supply</div>
+    <div class="value"><span class="count-up" data-target="67.81" data-decimals="1">0</span><span style="font-size:16px;font-weight:600;color:var(--text-dim)">%</span></div>
+    <div class="sub">6,781T ASS locked in LP</div>
+  </div>
+  <div class="stat-card fade-in fade-in-d4">
+    <div class="icon">👥</div>
+    <div class="label">Holders</div>
+    <div class="value">300K+</div>
+    <div class="sub">Across all wallets</div>
+  </div>
+</div>
+
+<!-- Row: Supply Distribution + Pool Health -->
+<div class="cols-2">
+  <div class="card fade-in fade-in-d2">
+    <div class="card-title">📊 Supply Distribution</div>
+    <div class="chart-container"><canvas id="supplyChart"></canvas></div>
+    <div class="supply-legend" id="supplyLegend"></div>
+  </div>
+  <div class="card fade-in fade-in-d3">
+    <div class="card-title">🔒 Pool Health & Contract</div>
+    <div class="health-grid">
+      <div class="health-item"><span class="h-label">Ownership</span><span class="h-value"><span class="check">✓ Renounced</span></span></div>
+      <div class="health-item"><span class="h-label">Contract</span><span class="h-value"><span class="check">✓ Verified</span></span></div>
+      <div class="health-item"><span class="h-label">LP Burned</span><span class="h-value" style="color:var(--gold)">80.2%</span></div>
+      <div class="health-item"><span class="h-label">Last Trade</span><span class="h-value" id="lastTrade" style="font-size:12px">—</span></div>
+      <div class="health-item"><span class="h-label">Total Supply</span><span class="h-value">10 Quadrillion</span></div>
+      <div class="health-item"><span class="h-label">Decimals</span><span class="h-value">9</span></div>
+      <div class="health-item"><span class="h-label">Human Supply</span><span class="h-value" style="color:var(--cyan)">8.08%</span></div>
+      <div class="health-item"><span class="h-label">CEX Holdings</span><span class="h-value" style="color:var(--cyan)">5.19%</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Holder Concentration -->
+<div class="card fade-in fade-in-d3" style="margin-bottom:28px">
+  <div class="card-title">📈 Holder Concentration <span style="color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0">— Gini Coefficient: <strong style="color:var(--gold)">0.77</strong> (high concentration)</span></div>
+  <div class="conc-bars" id="concBars"></div>
+</div>
+
+<!-- Extraction Simulator -->
+<div class="card fade-in fade-in-d4" style="margin-bottom:28px">
+  <div class="card-title">💧 Liquidity Extraction Simulator</div>
+  <p style="font-size:14px;color:var(--text-dim);margin-bottom:20px">Simulate how much BNB would be extracted if the top 50 human holders sell a portion of their ASS on V1.</p>
+  <div class="extraction-display">
+    <div class="extraction-main">
+      <div class="big-number" id="extractBnb">0</div>
+      <div class="big-label">BNB Extracted</div>
+      <div class="usd-value" id="extractUsd">$0</div>
+    </div>
+    <div class="extraction-details">
+      <div class="extraction-detail"><div class="ed-label">Tokens Sold</div><div class="ed-value" id="extractTokens">0</div></div>
+      <div class="extraction-detail"><div class="ed-label">Pool Impact</div><div class="ed-value" id="extractImpact">0%</div></div>
+      <div class="extraction-detail"><div class="ed-label">Slippage</div><div class="ed-value" id="extractSlippage">0%</div></div>
+      <div class="extraction-detail"><div class="ed-label">Pool Remaining</div><div class="ed-value" id="extractRemaining">0 BNB</div></div>
+    </div>
+  </div>
+  <div class="slider-group">
+    <label>Sell Percentage <span id="sellPctLabel">2%</span></label>
+    <input type="range" id="sellSlider" min="0.1" max="50" step="0.1" value="2">
+  </div>
+  <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+    <button class="preset-btn" data-pct="0.5">0.5%</button>
+    <button class="preset-btn" data-pct="1">1%</button>
+    <button class="preset-btn" data-pct="2">2%</button>
+    <button class="preset-btn" data-pct="5">5%</button>
+    <button class="preset-btn" data-pct="10">10%</button>
+    <button class="preset-btn" data-pct="25">25%</button>
+    <button class="preset-btn" data-pct="50">50%</button>
+  </div>
+  <div style="margin-top:14px;font-size:12px;color:var(--text-muted);background:rgba(245,158,11,0.03);padding:10px 14px;border-radius:8px;border:1px solid rgba(245,158,11,0.06)">
+    ⚠️ Based on constant-product AMM formula. Actual results vary with external arbitrage and multi-hop routing.
+  </div>
+</div>
+
+<!-- Top Holders -->
+<div class="card fade-in fade-in-d4" style="margin-bottom:28px">
+  <div class="card-title">🏆 Top 50 Holders</div>
+  <div class="holders-table-wrap">
+    <table class="holders-table" id="holdersTable">
+      <thead><tr><th>#</th><th>Address</th><th>Quantity (ASS)</th><th>% of Supply</th><th>Label</th></tr></thead>
+      <tbody id="holdersBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Row: CEX + Overlap -->
+<div class="cols-2">
+  <div class="card fade-in fade-in-d4">
+    <div class="card-title">🏛️ CEX Holdings</div>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:12px">Centralized exchange wallets holding ASS in their top 50.</p>
+    <div class="chart-container-sm"><canvas id="cexChart"></canvas></div>
+  </div>
+  <div class="card fade-in fade-in-d5">
+    <div class="card-title">🔗 Multi-Token Overlap</div>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:12px">Wallets holding ASS + other abandoned PancakeSwap V1 tokens.</p>
+    <div class="overlap-list" id="overlapList"></div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer fade-in">
+  Built with data from <a href="https://bscscan.com" target="_blank">BscScan</a> • Prices via <a href="https://coingecko.com" target="_blank">CoinGecko</a> • Not financial advice<br>
+  <span style="opacity:0.5">$ASS • Australian Safe Shepherd • PancakeSwap V1 Analytics</span>
+</div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+
+const DATA = {
+  pool: {
+    bnbReserve: 8823.3032,
+    tokenReserve: 6781309998064516.0,
+    lpBurnedPct: 80.2,
+    lastActivity: "2026-07-03 00:09:31",
+    totalSupply: 10000000000000000, // 10 quadrillion in tokens (simplified)
+    totalSupplyDisplay: "10 Quadrillion",
+    decimals: 9,
+    ownershipRenounced: true,
+    contractVerified: true,
+    pairHeldPct: 67.81,
+    deadHeldPct: 0.04,
+    cexHeldPct: 5.19,
+    humanSupplyPct: 8.08,
+    nonDeadNonPairTop10Pct: 11.58
+  },
+  concentration: {
+    top1: 67.8131,
+    top5: 78.1942,
+    top10: 79.4343,
+    top25: 80.34,
+    top50: 81.1199,
+    gini: 0.7699,
+    top1Human: 46.6,
+    top5Human: 78.3
+  },
+  holders: [
+    {rank:1,addr:"0x2407a09d25f8b72c8838a56b4100ce600fbfa4ed",qty:6781309998064520,pct:67.8131,label:"PancakeSwap LP",tag:"lp"},
+    {rank:2,addr:"0x4982085c9e2f89f2ecb8131eca71afad896e89cb",qty:399545362014474,pct:3.9955,label:"MEXC 13",tag:"cex"},
+    {rank:3,addr:"0xc516af40872de9f265ac39a8a87ce404852a427f",qty:376695903725290,pct:3.767,label:"Wallet",tag:"human"},
+    {rank:4,addr:"0x888c87c4e3913d2141dcd370cc64df9319b0e0e5",qty:187252919431287,pct:1.8725,label:"Wallet",tag:"human"},
+    {rank:5,addr:"0x868f027a5e3bd1cd29606a6681c3ddb7d3dd9b67",qty:74606190275355.7,pct:0.7461,label:"Bitrue",tag:"cex"},
+    {rank:6,addr:"0x0d0707963952f2fba59dd06f2b425ace40b492fe",qty:40776092517622.6,pct:0.4078,label:"Gate 1",tag:"cex"},
+    {rank:7,addr:"0x2e0cc339d4553f13794dd524afb2786548e8418c",qty:32406033583848.3,pct:0.3241,label:"Wallet",tag:"human"},
+    {rank:8,addr:"0xde9fe35d11ec5697e63895e41bb6af17bf6f2a9b",qty:21527944429566.4,pct:0.2153,label:"Wallet",tag:"human"},
+    {rank:9,addr:"0x1919da34402ee3722b8d23ea2e6c313c2db1d185",qty:15032036099751.1,pct:0.1503,label:"Wallet",tag:"human"},
+    {rank:10,addr:"0x499875b33e55c36a80d544e7ba3ca96cb52b1361",qty:14261206523957.5,pct:0.1426,label:"Wallet",tag:"human"},
+    {rank:11,addr:"0xc66c4316b3913f7d548ba4affdbb698077ce9acd",qty:10570282046311.8,pct:0.1057,label:"Wallet",tag:"human"},
+    {rank:12,addr:"0xeccbf201260b5366676a834b035ec453a13b1a28",qty:9933455053715.81,pct:0.0993,label:"Wallet",tag:"human"},
+    {rank:13,addr:"0x62aaf8c98b04f6be7b9b6f57eb5086223a4ec771",qty:9473747163792.63,pct:0.0947,label:"Wallet",tag:"human"},
+    {rank:14,addr:"0xa45f90c94d7972b0669947f5b6177714ad8cffc4",qty:8074073036965.91,pct:0.0807,label:"Wallet",tag:"human"},
+    {rank:15,addr:"0x57c4195c0e07e8a37b58b52ef9d57d1adcf8e71e",qty:6364309597732.93,pct:0.0636,label:"Wallet",tag:"human"},
+    {rank:16,addr:"0x845eec40beb09cf03713b5c632f21420917c312a",qty:6005657971954.02,pct:0.0601,label:"Wallet",tag:"human"},
+    {rank:17,addr:"0x0eb10dca749cb7ff6d819befddf2397be23326e8",qty:5601682993366.77,pct:0.056,label:"Wallet",tag:"human"},
+    {rank:18,addr:"0x95e1e3c7605391c63e96cf828e202f9723cdece8",qty:5301259238357.43,pct:0.053,label:"Wallet",tag:"human"},
+    {rank:19,addr:"0xe7c72e3e9a3793c8bb916a40269ff2f40d7ca53a",qty:4742019909495.49,pct:0.0474,label:"Wallet",tag:"human"},
+    {rank:20,addr:"0xd84b35cc0a28ce6234841711ca9ebcad98b887e6",qty:4639014625124.1,pct:0.0464,label:"Wallet",tag:"human"},
+    {rank:21,addr:"0x000000000000000000000000000000000000dead",qty:4109513354368.57,pct:0.0411,label:"Burn Address",tag:"burn"},
+    {rank:22,addr:"0x49350d423b47a0232fd527ca196b356e4680f713",qty:4000017722356.17,pct:0.04,label:"Wallet",tag:"human"},
+    {rank:23,addr:"0x59c1231490129294b1584d5edd58702c6b1c3263",qty:3978213806108.42,pct:0.0398,label:"Wallet",tag:"human"},
+    {rank:24,addr:"0x6e3f8993370774e4cd0f0f12741e8e7e38ba3c8d",qty:3900002517323.79,pct:0.039,label:"Wallet",tag:"human"},
+    {rank:25,addr:"0xf07f7da6381fa11a4b47ea31164828a1bb9cdeaf",qty:3892800102491.28,pct:0.0389,label:"Wallet",tag:"human"},
+    {rank:26,addr:"0x328130164d0f2b9d7a52edc73b3632e713ff0ec6",qty:3755227960213.97,pct:0.0376,label:"BitMart 5",tag:"cex"},
+    {rank:27,addr:"0x212f5658b17f9b3abce9d0114119049920f2110b",qty:3713963538232.72,pct:0.0371,label:"Wallet",tag:"human"},
+    {rank:28,addr:"0x81fac98894fab5814ff716dc9c94daaa4f1c31fd",qty:3649153980643.65,pct:0.0365,label:"Wallet",tag:"human"},
+    {rank:29,addr:"0x4d19d02d8987abbfacf16e862af59ac5596c6b31",qty:3640423502509.67,pct:0.0364,label:"Wallet",tag:"human"},
+    {rank:30,addr:"0x92bbc2a730f9bf161697b6c26dd4c4a07700ab7e",qty:3560677319674.18,pct:0.0356,label:"Wallet",tag:"human"},
+    {rank:31,addr:"0x50ff9a57e23ffd1c54bad308eb973f87ae899708",qty:3531762576018.56,pct:0.0353,label:"Wallet",tag:"human"},
+    {rank:32,addr:"0x2658dc313eb1199304955bf6145511ef02f792d9",qty:3512938877407.03,pct:0.0351,label:"Wallet",tag:"human"},
+    {rank:33,addr:"0x38f9be75d00ae0e369bc8c4c4f61e1d8088b1c9b",qty:3311892441098.29,pct:0.0331,label:"Wallet",tag:"human"},
+    {rank:34,addr:"0xbee2b94695d3495bcb30293855367629a109296e",qty:3280412177833.85,pct:0.0328,label:"Wallet",tag:"human"},
+    {rank:35,addr:"0x0d4f2b5cf56a393ab9af239555752a0421f033c6",qty:3230150509804.65,pct:0.0323,label:"Wallet",tag:"human"},
+    {rank:36,addr:"0x8804579944ed60c20e7b902415d9ab378639be33",qty:3192317539181.03,pct:0.0319,label:"Wallet",tag:"human"},
+    {rank:37,addr:"0x67ac233e2f13c0da33d196ce763e699ab3abc7ca",qty:3148283904774.42,pct:0.0315,label:"Wallet",tag:"human"},
+    {rank:38,addr:"0x719eeb2fbd40ba8852681d1c157af5e09411f54f",qty:3001210929151.4,pct:0.03,label:"Wallet",tag:"human"},
+    {rank:39,addr:"0xa23f3f8eae74af4e5069977e0ce38ce2219cc951",qty:3001099366564.36,pct:0.03,label:"Wallet",tag:"human"},
+    {rank:40,addr:"0xd1f1d7200594162b984f097d197b495e9abffa2d",qty:3000002842633.16,pct:0.03,label:"Wallet",tag:"human"},
+    {rank:41,addr:"0x883672681a05c25fecdcf78ac51e16ca6f9d782b",qty:2934715142337.34,pct:0.0293,label:"Wallet",tag:"human"},
+    {rank:42,addr:"0xfa5779ee8bbbf61f373b8e6bbdb6b71b9c235162",qty:2896685591971.91,pct:0.029,label:"Wallet",tag:"human"},
+    {rank:43,addr:"0x31f1ad03b12d9fb10d8b3efb8df42cfd657a96cf",qty:2865011404986.55,pct:0.0287,label:"Wallet",tag:"human"},
+    {rank:44,addr:"0x50d24504d3470f2c4a1772da889375ba4671246e",qty:2847930529495.83,pct:0.0285,label:"Wallet",tag:"human"},
+    {rank:45,addr:"0x701f6cb1e120da9df61755e3679b9eb268ad906e",qty:2745846202730.75,pct:0.0275,label:"Wallet",tag:"human"},
+    {rank:46,addr:"0x6f32e2ceb0c4f235d43f81578b7691d15ed08337",qty:2731701076179.23,pct:0.0273,label:"Wallet",tag:"human"},
+    {rank:47,addr:"0x15505fb7a4d5b4450ae82edd9e0000f5e42ff7f1",qty:2724430802083.87,pct:0.0272,label:"Wallet",tag:"human"},
+    {rank:48,addr:"0x23cdd1b5465a8e8d9898da46a554da0c12b953ef",qty:2651975953958.25,pct:0.0265,label:"Wallet",tag:"human"},
+    {rank:49,addr:"0xd6ef0870891cf7e3cf44cd593745477ceb75750b",qty:2593734302038.36,pct:0.0259,label:"Wallet",tag:"human"},
+    {rank:50,addr:"0xfb6f3f88d11206439db6e6d5c5277e53b866d002",qty:2484727787408.49,pct:0.0248,label:"Wallet",tag:"human"}
+  ],
+  cex: [
+    {name:"MEXC 13",pct:3.9955},
+    {name:"Bitrue",pct:0.7461},
+    {name:"Gate 1",pct:0.4078},
+    {name:"BitMart 5",pct:0.0376}
+  ],
+  overlap: [
+    {addr:"0x328130164d0f2b9d7a52edc73b3632e713ff0ec6",tokens:["HAPPY (3.0%)","MOONSTAR (4.4%)","ZEP (2.8%)"]},
+    {addr:"0x868f027a5e3bd1cd29606a6681c3ddb7d3dd9b67",tokens:["AQUAGOAT (1.5%)"]},
+    {addr:"0xf07f7da6381fa11a4b47ea31164828a1bb9cdeaf",tokens:["Dogefather (0.01%)"]},
+    {addr:"0x499875b33e55c36a80d544e7ba3ca96cb52b1361",tokens:["BONFIRE (0.12%)","ECP (0.07%)"]}
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// BNB PRICE
+// ═══════════════════════════════════════════════════════════════
+
+let bnbPriceUsd = 557.23; // fallback
+
+async function fetchBnbPrice() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd');
+    const j = await r.json();
+    if (j && j.binancecoin && j.binancecoin.usd) {
+      bnbPriceUsd = j.binancecoin.usd;
+    }
+  } catch(e) {
+    console.warn('CoinGecko fetch failed, using fallback price');
+  }
+  updatePriceDisplay();
+}
+
+function updatePriceDisplay() {
+  const poolVal = DATA.pool.bnbReserve * bnbPriceUsd;
+  document.getElementById('bnbPrice').textContent = '$' + bnbPriceUsd.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('poolValueUsd').textContent = '$' + (poolVal / 1e6).toFixed(2) + 'M';
+  document.getElementById('priceUpdate').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  const statCard = document.querySelector('.stat-card:nth-child(2) .value');
+  if (statCard) {
+    const millions = poolVal / 1e6;
+    statCard.innerHTML = '<span style="font-size:28px;font-weight:800">$' + millions.toFixed(2) + '</span><span style="font-size:16px;font-weight:600;color:var(--text-dim)">M</span>';
+  }
+  const slider = document.getElementById('sellSlider');
+  if (slider) updateExtraction(parseFloat(slider.value));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COUNT-UP ANIMATION
+// ═══════════════════════════════════════════════════════════════
+
+function animateCountUps() {
+  document.querySelectorAll('.count-up').forEach(el => {
+    const target = parseFloat(el.dataset.target);
+    const decimals = parseInt(el.dataset.decimals) || 0;
+    const prefix = el.dataset.prefix || '';
+    const duration = 1200;
+    const start = performance.now();
+    function tick(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = target * eased;
+      el.textContent = prefix + current.toFixed(decimals);
+      if (progress < 1) requestAnimationFrame(tick);
+      else el.textContent = prefix + target.toFixed(decimals);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SUPPLY DONUT
+// ═══════════════════════════════════════════════════════════════
+
+function buildSupplyChart() {
+  const ctx = document.getElementById('supplyChart').getContext('2d');
+  const p = DATA.pool;
+  const otherPct = 100 - p.pairHeldPct - p.cexHeldPct - p.deadHeldPct;
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['LP Pool','CEX Wallets','Burn Address','Humans & Others'],
+      datasets: [{
+        data: [p.pairHeldPct, p.cexHeldPct, p.deadHeldPct, Math.max(otherPct,0)],
+        backgroundColor: ['#f59e0b','#06b6d4','#ef4444','rgba(255,255,255,0.12)'],
+        borderColor: 'transparent',
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      cutout: '70%',
+      plugins: {
+        legend: {display: false},
+        tooltip: {
+          backgroundColor: 'rgba(6,6,15,0.95)',
+          titleColor: '#f1f1f7',
+          bodyColor: 'rgba(255,255,255,0.7)',
+          borderColor: 'rgba(255,255,255,0.08)',
+          borderWidth: 1,
+          cornerRadius: 8,
+          padding: 12,
+          callbacks: {
+            label: ctx => ' ' + ctx.parsed.toFixed(2) + '%'
+          }
+        }
+      }
+    }
+  });
+  const legend = document.getElementById('supplyLegend');
+  const colors = ['#f59e0b','#06b6d4','#ef4444','rgba(255,255,255,0.12)'];
+  const labels = ['LP Pool','CEX Wallets','Burn Address','Humans & Others'];
+  const vals = [p.pairHeldPct, p.cexHeldPct, p.deadHeldPct, Math.max(otherPct,0)];
+  legend.innerHTML = labels.map((l,i) =>
+    `<div class="supply-legend-item"><span class="swatch" style="background:${colors[i]}"></span>${l}: <strong>${vals[i].toFixed(2)}%</strong></div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CONCENTRATION BARS
+// ═══════════════════════════════════════════════════════════════
+
+function buildConcentrationBars() {
+  const items = [
+    {label:'Top 1',pct: DATA.concentration.top1},
+    {label:'Top 5',pct: DATA.concentration.top5},
+    {label:'Top 10',pct: DATA.concentration.top10},
+    {label:'Top 25',pct: DATA.concentration.top25},
+    {label:'Top 50',pct: DATA.concentration.top50},
+  ];
+  const maxPct = 100;
+  const container = document.getElementById('concBars');
+  container.innerHTML = items.map(item =>
+    `<div class="conc-bar-row">
+      <span class="conc-bar-label">${item.label}</span>
+      <div class="conc-bar-track">
+        <div class="conc-bar-fill" style="width:${item.pct/maxPct*100}%"><span>${item.pct.toFixed(1)}%</span></div>
+      </div>
+      <span class="conc-bar-pct">${item.pct.toFixed(1)}%</span>
+    </div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXTRACTION SIMULATOR
+// ═══════════════════════════════════════════════════════════════
+
+function calcExtraction(pct) {
+  const humanTokens = 807903627877514.4; // top 50 human total
+  const poolTokens = DATA.pool.tokenReserve;
+  const poolBnb = DATA.pool.bnbReserve;
+
+  const tokensSold = humanTokens * pct / 100;
+  const k = poolTokens * poolBnb;
+  const newPoolTokens = poolTokens + tokensSold;
+  const newPoolBnb = k / newPoolTokens;
+  const bnbExtracted = poolBnb - newPoolBnb;
+  const slippage = (bnbExtracted / poolBnb) * 100;
+  const poolRemaining = poolBnb - bnbExtracted;
+
+  // Format
+  const bnbDisplay = bnbExtracted;
+  const usdDisplay = bnbExtracted * bnbPriceUsd;
+  const tokensDisplay = tokensSold;
+  const impactPct = (bnbExtracted / poolBnb) * 100;
+
+  return { bnbExtracted, usdValue: usdDisplay, tokensSold: tokensDisplay, impactPct, slippage, poolRemaining };
+}
+
+function updateExtraction(pct) {
+  const r = calcExtraction(pct);
+  document.getElementById('extractBnb').textContent = r.bnbExtracted.toFixed(2) + ' BNB';
+  document.getElementById('extractUsd').textContent = '$' + r.usdValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('extractTokens').textContent = (r.tokensSold / 1e12).toFixed(2) + 'T';
+  document.getElementById('extractImpact').textContent = r.impactPct.toFixed(2) + '%';
+  document.getElementById('extractSlippage').textContent = r.slippage.toFixed(2) + '%';
+  document.getElementById('extractRemaining').textContent = r.poolRemaining.toFixed(1) + ' BNB';
+  document.getElementById('sellPctLabel').textContent = pct.toFixed(1) + '%';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HOLDERS TABLE
+// ═══════════════════════════════════════════════════════════════
+
+function buildHoldersTable() {
+  const tbody = document.getElementById('holdersBody');
+  const maxPct = DATA.holders[0].pct;
+  tbody.innerHTML = DATA.holders.map(h => {
+    const shortAddr = h.addr.slice(0,6) + '...' + h.addr.slice(-4);
+    const tagClass = h.tag === 'lp' ? 'tag-lp' : h.tag === 'cex' ? 'tag-cex' : h.tag === 'burn' ? 'tag-burn' : 'tag-human';
+    const tagName = h.tag === 'lp' ? 'LP' : h.tag === 'cex' ? 'CEX' : h.tag === 'burn' ? 'Burned' : 'Wallet';
+    const barW = (h.pct / maxPct) * 100;
+    return `<tr>
+      <td class="rank">${h.rank}</td>
+      <td class="addr" title="${h.addr}">${shortAddr}</td>
+      <td class="bar-cell"><span class="pct-bar" style="width:${barW}%"></span>${(h.qty/1e12).toFixed(2)}T</td>
+      <td class="pct">${h.pct.toFixed(2)}%</td>
+      <td><span class="tag ${tagClass}">${tagName}</span> ${h.label !== 'Wallet' && h.label !== 'LP' && h.label !== 'Burn Address' ? h.label : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CEX CHART
+// ═══════════════════════════════════════════════════════════════
+
+function buildCexChart() {
+  const ctx = document.getElementById('cexChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: DATA.cex.map(c => c.name),
+      datasets: [{
+        data: DATA.cex.map(c => c.pct),
+        backgroundColor: ['rgba(6,182,212,0.6)','rgba(245,158,11,0.6)','rgba(16,185,129,0.6)','rgba(239,68,68,0.6)'],
+        borderColor: ['#06b6d4','#f59e0b','#10b981','#ef4444'],
+        borderWidth: 1,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {display: false},
+        tooltip: {
+          backgroundColor: 'rgba(6,6,15,0.95)',
+          titleColor: '#f1f1f7',
+          bodyColor: 'rgba(255,255,255,0.7)',
+          borderColor: 'rgba(255,255,255,0.08)',
+          borderWidth: 1,
+          cornerRadius: 8,
+          padding: 10,
+          callbacks: {label: ctx => ' ' + ctx.parsed.x.toFixed(2) + '% of supply'}
+        }
+      },
+      scales: {
+        x: {
+          grid: {color: 'rgba(255,255,255,0.04)'},
+          ticks: {color: 'rgba(255,255,255,0.4)',font:{size:10},callback: v => v + '%'}
+        },
+        y: {
+          grid: {display:false},
+          ticks: {color: 'rgba(255,255,255,0.6)',font:{size:11}}
+        }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// OVERLAP
+// ═══════════════════════════════════════════════════════════════
+
+function buildOverlap() {
+  const container = document.getElementById('overlapList');
+  if (DATA.overlap.length === 0) {
+    container.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:12px">No overlap wallets found in top 50.</div>';
+    return;
+  }
+  container.innerHTML = DATA.overlap.map(o =>
+    `<div class="overlap-item">
+      <span class="o-addr">${o.addr.slice(0,6)}...${o.addr.slice(-4)}</span>
+      <div class="o-tokens">${o.tokens.map(t => `<span class="o-token">${t}</span>`).join('')}</div>
+    </div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LAST TRADE
+// ═══════════════════════════════════════════════════════════════
+
+function setLastTrade() {
+  const d = new Date(DATA.pool.lastActivity);
+  const now = new Date();
+  const diffMs = now - d;
+  const diffDays = Math.floor(diffMs / (1000*60*60*24));
+  const el = document.getElementById('lastTrade');
+  if (diffDays === 0) el.textContent = 'Today';
+  else if (diffDays === 1) el.textContent = 'Yesterday';
+  else el.textContent = diffDays + ' days ago';
+  el.title = DATA.pool.lastActivity;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PRESET BUTTONS
+// ═══════════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+
+document.addEventListener('DOMContentLoaded', async () => {
+  // Fetch price first
+  await fetchBnbPrice();
+
+  // Build all sections
+  animateCountUps();
+  buildSupplyChart();
+  buildConcentrationBars();
+  buildHoldersTable();
+  buildCexChart();
+  buildOverlap();
+  setLastTrade();
+
+  // Extraction simulator
+  const slider = document.getElementById('sellSlider');
+  slider.addEventListener('input', () => updateExtraction(parseFloat(slider.value)));
+  updateExtraction(parseFloat(slider.value));
+
+  // Preset buttons
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pct = parseFloat(btn.dataset.pct);
+      slider.value = pct;
+      updateExtraction(pct);
+    });
+  });
+
+  // Refresh price every 60s
+  setInterval(fetchBnbPrice, 60000);
+});
+</script>
+</body>
+</html>
